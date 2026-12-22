@@ -7,8 +7,9 @@
 
 ## Requirements
 
-- `php: >=8.0`
-- `laravel/framework: ^9.0|^10.0|^11.0
+- `php: ^8.2`
+- `laravel/framework: ^12.0|^13.0`
+- `ext-bcmath` or `ext-gmp` for `hashid_encode()` / `hashid_decode()`
 
 ## Installation
 
@@ -111,7 +112,7 @@ key_by_class(mixed $class): ?string
 
 mb_lcfirst(string $string): string
 
-mb_pathinfo(string $path, string $opt = ''): array|string
+mb_pathinfo(string $path, int|string $opt = ''): array|string
 
 mb_ucfirst(string $string): string
 
@@ -172,7 +173,7 @@ valueIsToBeAdded(string $value): bool
 
 valueIsToBeSubtracted(string $value): bool
 
-youtube_id(string $url): string
+youtube_id(string $url): ?string
 ```
 
 ## Credits

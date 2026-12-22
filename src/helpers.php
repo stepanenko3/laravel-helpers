@@ -66,7 +66,7 @@ if (!function_exists('formatMemory')) {
         bool $asArray = false,
     ): string | array {
         $unit = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
-        $times = floor(log($size, $base));
+        $times = $size > 0 ? (int) floor(log($size, $base)) : 0;
 
         $memory = sprintf('%.' . $precision . 'f', $size / $base ** ($times + $level));
         $unit = $unit[$times + $level];
@@ -217,18 +217,20 @@ if (!function_exists('validateDate')) {
 if (!function_exists('format_weight')) {
     function format_weight(float | int | string $weight): string
     {
-        $string = '';
+        $weight = (float) $weight;
+        $parts = [];
 
-        $gramFmod = fmod($weight, 1000);
-        if ($gramFmod > 0) {
-            $string .= $gramFmod . 'g';
+        $kilograms = floor($weight / 1000);
+        if ($kilograms > 0) {
+            $parts[] = $kilograms . 'kg';
         }
 
-        if ($weight > 1000) {
-            $string = round($weight / 1000) . 'kg ' . $string;
+        $grams = fmod($weight, 1000);
+        if ($grams > 0) {
+            $parts[] = $grams . 'g';
         }
 
-        return $string;
+        return implode(' ', $parts);
     }
 }
 
@@ -339,7 +341,11 @@ if (!function_exists('is_query_joined')) {
         EloquentBuilder | QueryBuilder $query,
         string $table,
     ): bool {
-        $joins = $query->getQuery()->joins;
+        $baseQuery = $query instanceof EloquentBuilder
+            ? $query->getQuery()
+            : $query;
+
+        $joins = $baseQuery->joins;
         if ($joins == null) {
             return false;
         }
@@ -363,14 +369,14 @@ if (!function_exists('normalizePrice')) {
 if (!function_exists('mb_pathinfo')) {
     function mb_pathinfo(
         string $path,
-        string $opt = '',
+        int | string $opt = '',
     ): array | string {
         $separator = ' qq ';
         $path = preg_replace('/[^ ]/u', $separator . '$0' . $separator, $path);
         if ($opt == '') {
             $pathinfo = pathinfo($path);
         } else {
-            $pathinfo = pathinfo($path, $opt);
+            $pathinfo = pathinfo($path, (int) $opt);
         }
 
         if (is_array($pathinfo)) {
@@ -417,8 +423,8 @@ if (!function_exists('remove_query_param')) {
         string $url,
         string $param,
     ): string {
-        $parsed = parse_url($url);
-        $query = $parsed['query'];
+        $parsed = parse_url($url) ?: [];
+        $query = $parsed['query'] ?? '';
 
         parse_str($query, $params);
 
@@ -482,18 +488,12 @@ if (!function_exists('renderBlade')) {
 
         try {
             eval('?' . '>' . $php);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             while (ob_get_level() > $obLevel) {
                 ob_end_clean();
             }
 
             throw $e;
-        } catch (Throwable) {
-            while (ob_get_level() > $obLevel) {
-                ob_end_clean();
-            }
-
-            throw new ErrorException();
         }
 
         return ob_get_clean();
@@ -573,7 +573,7 @@ if (!function_exists('truncate_html')) {
 
         if (!$exact) {
             $spacepos = mb_strrpos($truncate, ' ');
-            if (isset($spacepos)) {
+            if ($spacepos !== false) {
                 if ($html) {
                     $bits = mb_substr($truncate, $spacepos);
                     preg_match_all('/<\/([a-z]+)>/', $bits, $droppedTags, PREG_SET_ORDER);
@@ -617,7 +617,7 @@ if (!function_exists('utf8ize')) {
                 $d[$k] = utf8ize($v);
             }
         } elseif (is_string($d)) {
-            return utf8_encode($d);
+            return mb_convert_encoding($d, 'UTF-8', 'ISO-8859-1');
         }
 
         return $d;
@@ -855,7 +855,7 @@ if (!function_exists('in_array_wildcard')) {
 }
 
 if (!function_exists('youtube_id')) {
-    function youtube_id(string $url): string
+    function youtube_id(string $url): ?string
     {
         if (preg_match('/youtube\.com\/watch\?v=([^\&\?\/]+)/', $url, $matches)) {
             $id = $matches[1];
@@ -920,7 +920,7 @@ if (!function_exists('ipv4_match_mask')) {
         $network_long = ip2long($ipv4_arr[0]);
 
         $x = ip2long($ipv4_arr[1]);
-        $mask = long2ip($x) == $ipv4_arr[1] ? $x : 0xFFFFFFFF << (32 - $ipv4_arr[1]);
+        $mask = long2ip($x) == $ipv4_arr[1] ? $x : 0xFFFFFFFF << (32 - (int) $ipv4_arr[1]);
         $ipv4_long = ip2long($ip);
 
         return ($ipv4_long & $mask) == ($network_long & $mask);
@@ -1072,7 +1072,7 @@ if (!function_exists('uuid')) {
 if (!function_exists('natural_language_join')) {
     function natural_language_join(array $list, $conjunction = 'and'): string
     {
-        $last = array_pop($list);
+        $last = (string) array_pop($list);
 
         if ($list) {
             return implode(', ', $list) . ' ' . $conjunction . ' ' . $last;
@@ -1114,8 +1114,6 @@ if (!function_exists('random_code')) {
      */
     function random_code(int $length = 7): string
     {
-        srand(microtime(true) * 1000000);
-
         // our array add all letters and numbers if you wish
         $chars = random_code_chars();
 
