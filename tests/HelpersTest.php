@@ -2,6 +2,8 @@
 
 namespace Stepanenko3\LaravelHelpers\Tests;
 
+use Error;
+use ErrorException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +20,7 @@ class HelpersTest extends TestCase
         // so PHP 8.x deprecations in this package are caught.
         set_error_handler(static function (int $errno, string $errstr, string $errfile, int $errline): bool {
             if (str_ends_with($errfile, '/src/helpers.php')) {
-                throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
+                throw new ErrorException($errstr, 0, $errno, $errfile, $errline);
             }
 
             return false;
@@ -214,7 +216,7 @@ class HelpersTest extends TestCase
         try {
             renderBlade('{{ undefined_function_xyz() }}');
             $this->fail('Expected an exception.');
-        } catch (\Error $e) {
+        } catch (Error $e) {
             $this->assertStringContainsString('undefined_function_xyz', $e->getMessage());
         }
 
